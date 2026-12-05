@@ -1,0 +1,47 @@
+
+name: Build AKHIR RI7LA APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract game project
+        run: |
+          mkdir -p game
+          unzip -q "akhir_ri7la_chapter1 (1).zip" -d game
+          PROJECT=$(find game -name project.godot -print -quit)
+          if [ -z "$PROJECT" ]; then
+            echo "project.godot not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.3.0'
+          use-dotnet: false
+
+      - name: Export Android APK
+        run: |
+          godot --headless --path "$PROJECT_DIR" --editor --import
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$GITHUB_WORKSPACE/AKHIR_RI7LA.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AKHIR-RI7LA-APK
+          path: AKHIR_RI7LA.apk
